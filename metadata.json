@@ -1,0 +1,6 @@
+{
+  "name": "SiteNote",
+  "description": "Field reporting app for Al Durra Engineering Consultants in Dubai (SVR & MOM with bilingual PDF export).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

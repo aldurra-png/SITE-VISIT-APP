@@ -1,0 +1,217 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function optStr(data, key, maxLen) {
+      return !(key in data) || data[key] == null || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function optBool(data, key) {
+      return !(key in data) || data[key] == null || data[key] is bool;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId == userId &&
+        data.engineerName is string && data.engineerName.size() <= 120 &&
+        optStr(data, 'engineerTitle', 120) &&
+        optStr(data, 'companyNameEn', 180) &&
+        optStr(data, 'companyNameAr', 180) &&
+        optStr(data, 'companyContact', 300) &&
+        optStr(data, 'companyFooter', 240) &&
+        data.uiLanguage in ['EN', 'AR'] &&
+        data.defaultOutputLanguage in ['EN', 'AR'] &&
+        data.defaultDictationLanguage in ['AR_EG', 'EN', 'MIXED'] &&
+        data.themeMode in ['SYSTEM', 'LIGHT', 'DARK'] &&
+        optBool(data, 'aiAudioConsentAccepted') &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidProject(data, userId) {
+      return data.userId == userId &&
+        data.projectCode is string && data.projectCode.size() >= 1 && data.projectCode.size() <= 40 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 160 &&
+        optStr(data, 'location', 200) &&
+        optStr(data, 'plotNumber', 80) &&
+        optStr(data, 'ownerName', 160) &&
+        optStr(data, 'mainContractor', 160) &&
+        optStr(data, 'consultantName', 160) &&
+        optStr(data, 'assignedEngineer', 120) &&
+        optStr(data, 'description', 1000) &&
+        data.archived is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidReport(data, userId) {
+      return data.userId == userId &&
+        data.projectId is string && isValidId(data.projectId) &&
+        data.docType in ['SVR', 'MOM'] &&
+        data.status in ['DRAFT', 'ISSUED', 'SAMPLE'] &&
+        data.referenceCode is string && data.referenceCode.size() >= 1 && data.referenceCode.size() <= 80 &&
+        data.revisionNumber is int && data.revisionNumber >= 0 && data.revisionNumber <= 99 &&
+        optStr(data, 'parentReportId', 128) &&
+        data.outputLanguage in ['EN', 'AR'] &&
+        data.eventDateDubai is string && data.eventDateDubai.size() >= 1 && data.eventDateDubai.size() <= 40 &&
+        optStr(data, 'location', 240) &&
+        optStr(data, 'purpose', 500) &&
+        optStr(data, 'summaryEn', 4000) &&
+        optStr(data, 'summaryAr', 4000) &&
+        optStr(data, 'nextMeetingDate', 80) &&
+        optStr(data, 'generalCommentsEn', 4000) &&
+        optStr(data, 'generalCommentsAr', 4000) &&
+        optStr(data, 'attendeesSummary', 4000) &&
+        data.sampleFlag is bool &&
+        data.itemsCount is int && data.itemsCount >= 0 && data.itemsCount <= 500 &&
+        optStr(data, 'issuedAtIso', 60) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidReportItem(data, userId, reportId) {
+      return data.userId == userId &&
+        data.reportId == reportId &&
+        data.stableNumber is int && data.stableNumber >= 1 && data.stableNumber <= 5000 &&
+        data.orderIndex is int && data.orderIndex >= 0 && data.orderIndex <= 5000 &&
+        data.itemType in ['OBSERVATION', 'CONFIRMED_DECISION', 'AGREED_ACTION', 'DISCUSSION', 'REQUEST', 'PENDING_PROPOSAL'] &&
+        optStr(data, 'trade', 80) &&
+        optStr(data, 'titleEn', 240) &&
+        optStr(data, 'titleAr', 240) &&
+        optStr(data, 'locationEn', 240) &&
+        optStr(data, 'locationAr', 240) &&
+        optStr(data, 'bodyEn', 4000) &&
+        optStr(data, 'bodyAr', 4000) &&
+        optStr(data, 'actionEn', 4000) &&
+        optStr(data, 'actionAr', 4000) &&
+        optStr(data, 'responsibleParty', 200) &&
+        optStr(data, 'dueText', 200) &&
+        optStr(data, 'confirmedDate', 60) &&
+        optStr(data, 'priority', 40) &&
+        optStr(data, 'status', 40) &&
+        optStr(data, 'linkedFromItemId', 128) &&
+        optStr(data, 'sourceExcerpt', 2000) &&
+        data.aiApproved is bool &&
+        optStr(data, 'reviewFlagsText', 1000) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCounter(data, userId) {
+      return data.userId == userId &&
+        data.nextSequence is int && data.nextSequence >= 1 && data.nextSequence <= 999999 &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId}/profile/{profileId} {
+      allow get: if isOwner(userId) && isValidId(profileId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(profileId) &&
+        incoming().keys().hasAll(['userId', 'engineerName', 'uiLanguage', 'defaultOutputLanguage', 'defaultDictationLanguage', 'themeMode', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'engineerName', 'engineerTitle', 'companyNameEn', 'companyNameAr', 'companyContact', 'companyFooter', 'uiLanguage', 'defaultOutputLanguage', 'defaultDictationLanguage', 'themeMode', 'aiAudioConsentAccepted', 'createdAt', 'updatedAt']) &&
+        isValidUserProfile(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(profileId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['engineerName', 'engineerTitle', 'companyNameEn', 'companyNameAr', 'companyContact', 'companyFooter', 'uiLanguage', 'defaultOutputLanguage', 'defaultDictationLanguage', 'themeMode', 'aiAudioConsentAccepted', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(profileId);
+    }
+
+    match /users/{userId}/projects/{projectId} {
+      allow get: if isOwner(userId) && isValidId(projectId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(projectId) &&
+        incoming().keys().hasAll(['userId', 'projectCode', 'name', 'archived', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'projectCode', 'name', 'location', 'plotNumber', 'ownerName', 'mainContractor', 'consultantName', 'assignedEngineer', 'description', 'archived', 'createdAt', 'updatedAt']) &&
+        isValidProject(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(projectId) &&
+        isValidProject(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['projectCode', 'name', 'location', 'plotNumber', 'ownerName', 'mainContractor', 'consultantName', 'assignedEngineer', 'description', 'archived', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(projectId);
+    }
+
+    match /users/{userId}/reports/{reportId} {
+      allow get: if isOwner(userId) && isValidId(reportId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(reportId) &&
+        incoming().keys().hasAll(['userId', 'projectId', 'docType', 'status', 'referenceCode', 'revisionNumber', 'outputLanguage', 'eventDateDubai', 'sampleFlag', 'itemsCount', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'projectId', 'docType', 'status', 'referenceCode', 'revisionNumber', 'parentReportId', 'outputLanguage', 'eventDateDubai', 'location', 'purpose', 'summaryEn', 'summaryAr', 'nextMeetingDate', 'generalCommentsEn', 'generalCommentsAr', 'attendeesSummary', 'sampleFlag', 'itemsCount', 'issuedAtIso', 'createdAt', 'updatedAt']) &&
+        isValidReport(incoming(), userId);
+      // Terminal state locking: issued reports are immutable (revisions create a new document)
+      allow update: if isOwner(userId) && isValidId(reportId) &&
+        existing().status != 'ISSUED' &&
+        isValidReport(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().projectId == existing().projectId &&
+        incoming().docType == existing().docType &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'referenceCode', 'revisionNumber', 'parentReportId', 'outputLanguage', 'eventDateDubai', 'location', 'purpose', 'summaryEn', 'summaryAr', 'nextMeetingDate', 'generalCommentsEn', 'generalCommentsAr', 'attendeesSummary', 'itemsCount', 'issuedAtIso', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(reportId) && existing().status != 'ISSUED';
+
+      match /items/{itemId} {
+        allow get: if isOwner(userId) && isValidId(reportId) && isValidId(itemId);
+        allow list: if isOwner(userId) && isValidId(reportId);
+        allow create: if isOwner(userId) && isValidId(reportId) && isValidId(itemId) &&
+          get(/databases/$(database)/documents/users/$(userId)/reports/$(reportId)).data.status != 'ISSUED' &&
+          incoming().keys().hasAll(['userId', 'reportId', 'stableNumber', 'orderIndex', 'itemType', 'aiApproved', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'reportId', 'stableNumber', 'orderIndex', 'itemType', 'trade', 'titleEn', 'titleAr', 'locationEn', 'locationAr', 'bodyEn', 'bodyAr', 'actionEn', 'actionAr', 'responsibleParty', 'dueText', 'confirmedDate', 'priority', 'status', 'linkedFromItemId', 'sourceExcerpt', 'aiApproved', 'reviewFlagsText', 'createdAt', 'updatedAt']) &&
+          isValidReportItem(incoming(), userId, reportId);
+        allow update: if isOwner(userId) && isValidId(reportId) && isValidId(itemId) &&
+          get(/databases/$(database)/documents/users/$(userId)/reports/$(reportId)).data.status != 'ISSUED' &&
+          isValidReportItem(incoming(), userId, reportId) &&
+          incoming().userId == existing().userId &&
+          incoming().reportId == existing().reportId &&
+          incoming().stableNumber == existing().stableNumber &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['orderIndex', 'itemType', 'trade', 'titleEn', 'titleAr', 'locationEn', 'locationAr', 'bodyEn', 'bodyAr', 'actionEn', 'actionAr', 'responsibleParty', 'dueText', 'confirmedDate', 'priority', 'status', 'linkedFromItemId', 'sourceExcerpt', 'aiApproved', 'reviewFlagsText', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(reportId) && isValidId(itemId) &&
+          get(/databases/$(database)/documents/users/$(userId)/reports/$(reportId)).data.status != 'ISSUED';
+      }
+    }
+
+    match /users/{userId}/counters/{counterId} {
+      allow get: if isOwner(userId) && isValidId(counterId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(counterId) &&
+        incoming().keys().hasAll(['userId', 'nextSequence', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'nextSequence', 'updatedAt']) &&
+        isValidCounter(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(counterId) &&
+        isValidCounter(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().nextSequence > existing().nextSequence &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['nextSequence', 'updatedAt']);
+      allow delete: if false;
+    }
+  }
+}

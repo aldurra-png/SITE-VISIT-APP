@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <files-path name="shared_pdfs" path="sitenote_share/" />
+    <cache-path name="camera_captures" path="camera_temp/" />
+    <cache-path name="pdf_cache" path="pdf_export/" />
+</paths>

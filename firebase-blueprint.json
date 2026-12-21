@@ -1,0 +1,143 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Engineer and office profile settings scoped strictly to the authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "engineerName": { "type": "string" },
+        "engineerTitle": { "type": "string" },
+        "companyNameEn": { "type": "string" },
+        "companyNameAr": { "type": "string" },
+        "companyContact": { "type": "string" },
+        "companyFooter": { "type": "string" },
+        "uiLanguage": { "type": "string", "enum": ["EN", "AR"] },
+        "defaultOutputLanguage": { "type": "string", "enum": ["EN", "AR"] },
+        "defaultDictationLanguage": { "type": "string", "enum": ["AR_EG", "EN", "MIXED"] },
+        "themeMode": { "type": "string", "enum": ["SYSTEM", "LIGHT", "DARK"] },
+        "aiAudioConsentAccepted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Submitted via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Submitted via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "engineerName", "uiLanguage", "defaultOutputLanguage", "defaultDictationLanguage", "themeMode", "createdAt", "updatedAt"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "Engineering project metadata (text-only; cover photos remain private and local).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "projectCode": { "type": "string" },
+        "name": { "type": "string" },
+        "location": { "type": "string" },
+        "plotNumber": { "type": "string" },
+        "ownerName": { "type": "string" },
+        "mainContractor": { "type": "string" },
+        "consultantName": { "type": "string" },
+        "assignedEngineer": { "type": "string" },
+        "description": { "type": "string" },
+        "archived": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "projectCode", "name", "archived", "createdAt", "updatedAt"]
+    },
+    "Report": {
+      "title": "Report",
+      "description": "Site Visit Report (SVR) or Minutes of Meeting (MOM) metadata and bilingual summary (media remains local).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "docType": { "type": "string", "enum": ["SVR", "MOM"] },
+        "status": { "type": "string", "enum": ["DRAFT", "ISSUED", "SAMPLE"] },
+        "referenceCode": { "type": "string" },
+        "revisionNumber": { "type": "integer" },
+        "parentReportId": { "type": "string" },
+        "outputLanguage": { "type": "string", "enum": ["EN", "AR"] },
+        "eventDateDubai": { "type": "string" },
+        "location": { "type": "string" },
+        "purpose": { "type": "string" },
+        "summaryEn": { "type": "string" },
+        "summaryAr": { "type": "string" },
+        "nextMeetingDate": { "type": "string" },
+        "generalCommentsEn": { "type": "string" },
+        "generalCommentsAr": { "type": "string" },
+        "attendeesSummary": { "type": "string" },
+        "sampleFlag": { "type": "boolean" },
+        "itemsCount": { "type": "integer" },
+        "issuedAtIso": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "projectId", "docType", "status", "referenceCode", "revisionNumber", "outputLanguage", "eventDateDubai", "sampleFlag", "itemsCount", "createdAt", "updatedAt"]
+    },
+    "ReportItem": {
+      "title": "ReportItem",
+      "description": "Individual observation or meeting item synced as text-only (internal notes, audio, and photos excluded).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "reportId": { "type": "string" },
+        "stableNumber": { "type": "integer" },
+        "orderIndex": { "type": "integer" },
+        "itemType": { "type": "string", "enum": ["OBSERVATION", "CONFIRMED_DECISION", "AGREED_ACTION", "DISCUSSION", "REQUEST", "PENDING_PROPOSAL"] },
+        "trade": { "type": "string" },
+        "titleEn": { "type": "string" },
+        "titleAr": { "type": "string" },
+        "locationEn": { "type": "string" },
+        "locationAr": { "type": "string" },
+        "bodyEn": { "type": "string" },
+        "bodyAr": { "type": "string" },
+        "actionEn": { "type": "string" },
+        "actionAr": { "type": "string" },
+        "responsibleParty": { "type": "string" },
+        "dueText": { "type": "string" },
+        "confirmedDate": { "type": "string" },
+        "priority": { "type": "string" },
+        "status": { "type": "string" },
+        "linkedFromItemId": { "type": "string" },
+        "sourceExcerpt": { "type": "string" },
+        "aiApproved": { "type": "boolean" },
+        "reviewFlagsText": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "reportId", "stableNumber", "orderIndex", "itemType", "aiApproved", "createdAt", "updatedAt"]
+    },
+    "ReferenceCounter": {
+      "title": "ReferenceCounter",
+      "description": "Transactional sequence counter per project and document type to avoid duplicate issued references.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "nextSequence": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "nextSequence", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/profile/{profileId}": {
+      "schema": { "$ref": "UserProfile" },
+      "description": "Owner-only engineer and office configuration."
+    },
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "Project" },
+      "description": "Owner-only engineering projects."
+    },
+    "/users/{userId}/reports/{reportId}": {
+      "schema": { "$ref": "Report" },
+      "description": "Owner-only Site Visit Reports and Minutes of Meeting."
+    },
+    "/users/{userId}/reports/{reportId}/items/{itemId}": {
+      "schema": { "$ref": "ReportItem" },
+      "description": "Owner-only text items belonging to a report."
+    },
+    "/users/{userId}/counters/{counterId}": {
+      "schema": { "$ref": "ReferenceCounter" },
+      "description": "Owner-only transactional reference sequence counters."
+    }
+  }
+}
